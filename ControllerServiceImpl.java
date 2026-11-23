@@ -368,6 +368,8 @@ response.addCookie(sessionCookie);
 		HashMap<String, Object> hmDetails = new HashMap<>();
 
 		hmDetails.put("sessionUsername", session_username);
+		hmDetails.put("deviceName",  request.getSession().getAttribute("deviceName") == null ? "" : request.getSession().getAttribute("deviceName").toString());
+		
 
 		if (session_username.equals("")) {
 			hmDetails.put("sessionUsername", username);
