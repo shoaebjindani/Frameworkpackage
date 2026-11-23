@@ -19,7 +19,8 @@ public class ControllerDaoImpl  extends CommonFunctions
 		parameters.add(itemDetails.get("ipAddress"));
 		parameters.add(itemDetails.get("browserInfo"));
 		parameters.add(itemDetails.get("responseJson"));		
-		String insertQuery= "insert into frm_audit_trail" + " VALUES " + "(default,?,?,?,?,?,?,sysdate(),?)";
+		parameters.add(itemDetails.get("deviceName"));				
+		String insertQuery= "insert into frm_audit_trail" + " VALUES " + "(default,?,?,?,?,?,?,sysdate(),?,?)";
 		insertUpdateWithLogging(insertQuery, parameters, con,"OFF");
 	}
 	
