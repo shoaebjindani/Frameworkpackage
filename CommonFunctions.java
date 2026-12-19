@@ -178,7 +178,7 @@ public class CommonFunctions extends PdfPageEventHelper
 			Date dt1=new Date();			
 			rs = stmnt.executeQuery();
 			Date dt2=new Date();
-			if(queryLogEnabled)
+			if(queryLogEnabled!=null&& queryLogEnabled)
 			{			
 			Long l=(dt2.getTime()-dt1.getTime());
 			 ArrayList<Object> parameters1 = new ArrayList<>();
