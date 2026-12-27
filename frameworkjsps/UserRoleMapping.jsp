@@ -195,6 +195,9 @@
 
 <div class="container py-5">
   <div class="card p-4 mx-auto" style="max-width: 600px;">    
+    <div class="d-flex justify-content-end mb-3">
+      <a class="btn btn-outline-primary" href="?a=showCustomRoleManagement">Manage Custom Roles</a>
+    </div>
 
     <!-- User Selection -->
     <div class="mb-4">

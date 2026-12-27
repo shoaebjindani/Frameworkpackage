@@ -81,8 +81,7 @@ public class Element implements Serializable
 		}
 		@Override
 		public int hashCode() {
-			// TODO Auto-generated method stub
-			return super.hashCode();
+			return elementId == null ? 0 : elementId.hashCode();
 		}
 		@Override
 public boolean equals(Object obj) {

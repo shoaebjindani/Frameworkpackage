@@ -201,9 +201,12 @@ public class CommonServiceImpl extends CommonFunctions {
 			{
 				app_type="Master";
 			}
-			HashMap<Long, Role> listRoles= getRoleMasterForThisAppType(app_type);
-
+			LinkedHashMap<Long, Role> rolesForAppType = getRoleMasterForThisAppType(app_type);
+			HashMap<Long, Role> listRoles = rolesForAppType == null
+					? new LinkedHashMap<>()
+					: new LinkedHashMap<>(rolesForAppType);
 			listRoles.remove(100L);
+			listRoles.putAll(getCustomRolesForApp(appId, con));
 
 			outputMap.put("roleList", listRoles);
 			
@@ -237,12 +240,35 @@ public class CommonServiceImpl extends CommonFunctions {
 		
 		try
 		{			
+			HashMap<String, String> userDetails =
+					(HashMap<String, String>) request.getSession().getAttribute("userdetails");
+			String appId = userDetails.get("app_id");
+			HashMap<String, String> targetUser = getMap(
+					new java.util.ArrayList<Object>(java.util.Collections.singletonList(userId)),
+					"select app_id from tbl_user_mst where user_id=? and activate_flag=1", con);
+			if (!appId.equals(targetUser.get("app_id"))) {
+				throw new IllegalArgumentException("The selected user does not belong to this account.");
+			}
+
+			String appType = userDetails.get("app_type") == null ? "Master" : userDetails.get("app_type");
+			LinkedHashMap<Long, Role> rolesForAppType = getRoleMasterForThisAppType(appType);
+			HashMap<Long, Role> assignableRoles = rolesForAppType == null
+					? new LinkedHashMap<>()
+					: new LinkedHashMap<>(rolesForAppType);
+			assignableRoles.remove(100L);
+			assignableRoles.putAll(getCustomRolesForApp(appId, con));
+			for (String roleId : listOfRoles) {
+				if (!roleId.trim().isEmpty() && !assignableRoles.containsKey(Long.valueOf(roleId))) {
+					throw new IllegalArgumentException("The selected role is not available for this account.");
+				}
+			}
 
 			lobjCommonDaoImpl.removeAllExistingRoles(userId,con);
 			for(String roleId:listOfRoles)
 			{			
 				if (!roleId.trim().isEmpty()) {
-					lobjCommonDaoImpl.addUserRoleMapping(userId, Long.valueOf(roleId),roles.get(Long.valueOf(roleId)).getRoleName(), con);
+					lobjCommonDaoImpl.addUserRoleMapping(userId, Long.valueOf(roleId),
+							assignableRoles.get(Long.valueOf(roleId)).getRoleName(), con);
 				}
 			}							
 
@@ -258,7 +284,7 @@ public class CommonServiceImpl extends CommonFunctions {
 		catch (Exception e)
 		{
 			writeErrorToDB(e);
-			rs.setHasError(true);
+			throw new IllegalStateException("Unable to update user role mapping.", e);
 		}	
 		rs.setAjaxData("Roles and Actions Updated Succesfully");
 		return rs;

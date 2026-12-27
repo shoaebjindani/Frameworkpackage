@@ -101,11 +101,14 @@ public class ControllerServiceImpl extends CommonFunctions {
 			String userId="0";
 			HashSet<String> allowedActionsForThisRole=null;
 			HashSet<Integer> allowedReportsForThisRole=null;
+			HashMap<Long, Role> rolesForUser = new HashMap<>(CommonFunctions.roles);
 			
 			if(request.getSession().getAttribute("userdetails")!=null)
 			{
-				userId = ((HashMap<String, String>) request.getSession().getAttribute("userdetails")).get("user_id");			
-				 allowedActionsForThisRole= getActionsForthisUserDecoupled(Long.valueOf(userId), con,CommonFunctions.roles);			
+				HashMap<String, String> userDetails = (HashMap<String, String>) request.getSession().getAttribute("userdetails");
+				userId = userDetails.get("user_id");
+				rolesForUser.putAll(getCustomRolesForApp(userDetails.get("app_id"), con));
+				allowedActionsForThisRole= getActionsForthisUserDecoupled(Long.valueOf(userId), con,rolesForUser);
 				 
 			}
 			//logger.info("List of Allowed Actions for this role" + allowedActionsForThisRole);
@@ -113,6 +116,11 @@ public class ControllerServiceImpl extends CommonFunctions {
 				allowedActionsForThisRole = new HashSet<String>();
 			}
 			if (isBypassed && action != null) {
+				allowedActionsForThisRole.add(action);
+			}
+			if (allowedActionsForThisRole.contains("showUserRoleMapping")
+					&& java.util.Arrays.asList("showCustomRoleManagement", "getCustomRoleDetails", "saveCustomRole",
+							"deactivateCustomRole").contains(action)) {
 				allowedActionsForThisRole.add(action);
 			}
 
@@ -183,7 +191,7 @@ public class ControllerServiceImpl extends CommonFunctions {
 				HashMap<String, Object> hm = rs.getReturnObject();
 				hm.put("contentJspName", rs.getViewName());
 				hm.put(username_constant, request.getSession().getAttribute(username_constant));
-				hm.put("elementsDB",getElementsNewLogic(roleIds,CommonFunctions.elements,CommonFunctions.roles));
+				hm.put("elementsDB",getElementsNewLogic(roleIds,CommonFunctions.elements,rolesForUser));
 				
 				
 				

@@ -904,11 +904,70 @@ public class CommonFunctions extends PdfPageEventHelper
 		List<String> finalRolesList=new ArrayList<>();
 		for(String roleId:roleIds)
 		{
-			String roleName=rolesMap.get(Long.valueOf(roleId)).getRoleName();
-			finalRolesList.add(roleName);
+			Role role = rolesMap.get(Long.valueOf(roleId));
+			if (role != null) {
+				finalRolesList.add(role.getRoleName());
+			}
 		}
 			return finalRolesList;			
 		
+	}
+
+	public HashMap<Long, Role> getCustomRolesForApp(String appId, Connection con)
+			throws SQLException, ClassNotFoundException {
+		HashMap<Long, Role> customRoles = new LinkedHashMap<>();
+		ArrayList<Object> parameters = new ArrayList<>();
+		parameters.add(appId);
+		List<LinkedHashMap<String, Object>> roleRows = getListOfLinkedHashHashMap(parameters,
+				"select role_id, role_name from acl_custom_role_mst where app_id=? and activate_flag=1 order by role_name",
+				con);
+
+		for (LinkedHashMap<String, Object> roleRow : roleRows) {
+			Long roleId = Long.valueOf(roleRow.get("role_id").toString());
+			Role role = new Role(roleId, roleRow.get("role_name").toString());
+			role.setActions(new String[0]);
+			role.setElements(new Integer[0]);
+			customRoles.put(roleId, role);
+		}
+		if (customRoles.isEmpty()) {
+			return customRoles;
+		}
+
+		parameters.clear();
+		parameters.add(appId);
+		List<LinkedHashMap<String, Object>> actionRows = getListOfLinkedHashHashMap(parameters,
+				"select action_rlt.role_id, action_rlt.action_name from acl_custom_role_action_rlt action_rlt "
+						+ "inner join acl_custom_role_mst role_mst on role_mst.role_id=action_rlt.role_id "
+						+ "where role_mst.app_id=? and role_mst.activate_flag=1 order by action_rlt.role_id, action_rlt.action_name",
+				con);
+		HashMap<Long, List<String>> actionsByRole = new HashMap<>();
+		for (LinkedHashMap<String, Object> actionRow : actionRows) {
+			Long roleId = Long.valueOf(actionRow.get("role_id").toString());
+			actionsByRole.computeIfAbsent(roleId, key -> new ArrayList<>())
+					.add(actionRow.get("action_name").toString());
+		}
+
+		parameters.clear();
+		parameters.add(appId);
+		List<LinkedHashMap<String, Object>> elementRows = getListOfLinkedHashHashMap(parameters,
+				"select element_rlt.role_id, element_rlt.element_id from acl_custom_role_element_rlt element_rlt "
+						+ "inner join acl_custom_role_mst role_mst on role_mst.role_id=element_rlt.role_id "
+						+ "where role_mst.app_id=? and role_mst.activate_flag=1 order by element_rlt.role_id, element_rlt.element_id",
+				con);
+		HashMap<Long, List<Integer>> elementsByRole = new HashMap<>();
+		for (LinkedHashMap<String, Object> elementRow : elementRows) {
+			Long roleId = Long.valueOf(elementRow.get("role_id").toString());
+			elementsByRole.computeIfAbsent(roleId, key -> new ArrayList<>())
+					.add(Integer.valueOf(elementRow.get("element_id").toString()));
+		}
+
+		for (Map.Entry<Long, Role> roleEntry : customRoles.entrySet()) {
+			roleEntry.getValue().setActions(actionsByRole.getOrDefault(roleEntry.getKey(), new ArrayList<>())
+					.toArray(new String[0]));
+			roleEntry.getValue().setElements(elementsByRole.getOrDefault(roleEntry.getKey(), new ArrayList<>())
+					.toArray(new Integer[0]));
+		}
+		return customRoles;
 	}
 	private LinkedHashMap<Long, Role> getRolesById(List<Long> roles2) 
 	{
@@ -1669,9 +1728,10 @@ public void checkIfMysqlIsRunning() throws SQLException, InterruptedException{
 		{
 			
 			Role r=rolesMaster.get(Long.parseLong(s));
-			
-			 parentElements.addAll(getParentElements(r.getElements(),elementsMaster));
-			 childElements.addAll(getChildElements(r.getElements(),elementsMaster));
+			if (r != null && r.getElements() != null) {
+				parentElements.addAll(getParentElements(r.getElements(),elementsMaster));
+				childElements.addAll(getChildElements(r.getElements(),elementsMaster));
+			}
 			
 		}	
 		
@@ -1790,7 +1850,8 @@ public void checkIfMysqlIsRunning() throws SQLException, InterruptedException{
 		HashSet<String> distinctActions=new HashSet<>();
 		for(String roleName:getListOfStringWithLogging(parameters, query, con,"OFF"))
 		{
-			String[] roleNameActions=roles.get(Long.valueOf(roleName)).getActions();
+			Role role = roles.get(Long.valueOf(roleName));
+			String[] roleNameActions = role == null ? null : role.getActions();
 			if (roleNameActions != null) {
 				List<String> lst=Arrays.asList(roleNameActions);
 				distinctActions.addAll(lst);
@@ -1813,7 +1874,8 @@ public void checkIfMysqlIsRunning() throws SQLException, InterruptedException{
 		HashSet<Integer> distinctReports=new HashSet<>();
 		for(String roleName:getListOfString(parameters, query, con))
 		{
-			Integer[] roleNameReports=roles.get(Long.valueOf(roleName)).getReports();
+			Role role = roles.get(Long.valueOf(roleName));
+			Integer[] roleNameReports = role == null ? null : role.getReports();
 			if(roleNameReports!=null)
 			{
 			 List<Integer> lst=Arrays.asList(roleNameReports);
