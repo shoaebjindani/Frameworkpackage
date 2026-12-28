@@ -123,7 +123,6 @@ public class CommonFunctions extends PdfPageEventHelper
 	public static Boolean isAuditEnabled;
 	public static Boolean queryLogEnabled;	
 	public static Boolean copyAttachmentsToBuffer;	
-	public static Boolean copyAttachmentsInBackground = Boolean.TRUE; // optional Config.yaml key, default true
 	public static String port;
 	public static String schemaName;
 	public static String projectName;
@@ -138,7 +137,6 @@ public class CommonFunctions extends PdfPageEventHelper
 
 	
 	public static int threadSleep;
-	public static String persistentPath;
 	public static final AtomicBoolean attachmentSyncRunning = new AtomicBoolean(false);
     
 	
@@ -715,9 +713,6 @@ public class CommonFunctions extends PdfPageEventHelper
 			port =  (String) data.get("port");			
 			mySqlPath=(String) data.get("mySqlPath");
 			copyAttachmentsToBuffer=new Boolean(data.get("copyAttachmentsToBuffer").toString());
-			Object bgFlag=data.get("copyAttachmentsInBackground");
-			copyAttachmentsInBackground=bgFlag==null?Boolean.TRUE:Boolean.valueOf(bgFlag.toString());
-			persistentPath=(String) data.get("persistentPath");
 			isAuditEnabled=new Boolean(data.get("isAuditEnabled").toString());
 			queryLogEnabled=new Boolean(data.get("queryLogEnabled").toString());
 			isSendEmail=new Boolean (data.get("sendEmail").toString());
@@ -2535,16 +2530,6 @@ public HashMap<String,String> getFirstAndLastDateOfCurrentMonth(Connection con) 
 		
 		setElementsMaster();
 		setDashboardLinks();
-		String bufferedImagesPath = resolveBufferedImagesPath(sc);
-		if (Boolean.TRUE.equals(copyAttachmentsInBackground))
-		{
-			startAttachmentSyncInBackground(persistentPath, bufferedImagesPath);
-		}
-		else
-		{
-			runAttachmentSync(persistentPath, bufferedImagesPath);
-		}
-		
 	}
 
 	public void createNewSchema(){
